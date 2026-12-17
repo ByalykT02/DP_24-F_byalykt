@@ -63,7 +63,7 @@ export function FavoriteButton({
         variant={isFavorite ? "default" : "outline"}
         size="lg"
         onClick={handleToggleFavorite}
-        className="min-w-[120px] gap-2"
+        className="gap-2 px-4"
         disabled={isLoading}
       >
         <Heart 

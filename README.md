@@ -1,6 +1,6 @@
 # GalleryGlobe
 
-A modern web application for exploring fine art collections, built with Next.js 14 and TypeScript.
+A modern web application for exploring fine art collections, built with Next.js 15 and TypeScript.
 
 ## Features
 
@@ -14,7 +14,7 @@ A modern web application for exploring fine art collections, built with Next.js 
 
 ## Tech Stack
 
-- **Frontend:** Next.js 14, TypeScript, TailwindCSS
+- **Frontend:** Next.js 15, TypeScript, TailwindCSS
 - **UI Components:** Shadcn UI, Lucide Icons
 - **Database:** PostgreSQL with Drizzle ORM
 - **Authentication:** NextAuth.js
@@ -25,7 +25,7 @@ A modern web application for exploring fine art collections, built with Next.js 
 
 ### Prerequisites
 
-- Node.js 18+ 
+- Node.js 24 and pnpm 9.4.0
 - PostgreSQL database
 
 ### Installation
@@ -38,7 +38,7 @@ git clone https://github.com/ByalykT02/DP_24-F_byalykt
 2. Install dependencies:
 ```bash
 cd galleryglobe
-npm install
+pnpm install
 ```
 
 3. Set up environment variables:
@@ -57,19 +57,19 @@ POSTGRES_HOST=
 POSTGRES_PASSWORD=
 POSTGRES_DATABASE=
 NEXTAUTH_SECRET=
-NEXTAUTH_URL=
+AUTH_URL=http://localhost:3000
 WIKIART_ACCESS_KEY=
 WIKIART_SECRET_KEY=
 ```
 
 4. Run database migrations:
 ```bash
-npm run db:push
+pnpm db:push
 ```
 
 5. Start the development server:
 ```bash
-npm run dev
+pnpm dev
 ```
 
 ## Project Structure
@@ -139,17 +139,17 @@ src/
 
 ### Running Tests
 ```bash
-npm run test
+pnpm test
 ```
 
 ### Linting
 ```bash
-npm run lint
+pnpm lint
 ```
 
 ### Building for Production
 ```bash
-npm run build
+pnpm build
 ```
 
 ## Contributing

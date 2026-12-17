@@ -30,7 +30,7 @@ import { Switch } from "../ui/switch";
 const formSchema = z.object({
   name: z.string().min(1, "Collection name is required"),
   description: z.string().optional(),
-  isPublic: z.boolean().default(false),
+  isPublic: z.boolean(),
 });
 
 interface CreateCollectionDialogProps {

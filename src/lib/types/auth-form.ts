@@ -10,7 +10,7 @@ export interface FormField {
 export interface AuthFormProps {
   title: string;
   description: string;
-  schema: z.ZodType<any>;
+  schema: z.ZodType<Record<string, string>, Record<string, string>>;
   fields: FormField[];
   submitLabel: string;
   disabled: boolean;

@@ -1,294 +1,146 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { ArtistDetailed } from "~/lib/types/artist";
-import { Artwork } from "~/lib/types/artwork";
-import { Card, CardContent } from "~/components/ui/card";
-import { Button } from "~/components/ui/button";
-import { Badge } from "~/components/ui/badge";
-import { Loading } from "~/components/ui/loading";
-import {
-  Share2,
-  ArrowLeft,
-  Calendar,
-  Link as LinkIcon,
-  Grid,
-  BookOpen,
-  Clock,
-  User,
-} from "lucide-react";
+import { use, useState } from "react";
+import useSWR from "swr";
+import { ArrowLeft, ArrowUpRight, Share2 } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArtworkGrid } from "~/components/common/artwork-grid";
+import ShareDialog from "~/components/common/share-dialog";
+import { Button } from "~/components/ui/button";
+import { Loading } from "~/components/ui/loading";
 import { fetchArtistDetails } from "~/server/actions/data_fetching/fetch-artist";
 
-interface ArtistPageProps {
-  params: {
-    url: string;
-  };
+function Biography({ text }: { text: string }) {
+  const parts = text
+    .replace(/\[\/?i\]/g, "")
+    .split(/(\[url href=[^\]]+\].*?\[\/url\])/g);
+  return (
+    <p className="max-w-prose whitespace-pre-line leading-relaxed">
+      {parts.map((part, index) => {
+        const link = part.match(
+          /^\[url href=["']?(https?:\/\/[^\]"']+)["']?\](.*?)\[\/url\]$/,
+        );
+        return link ? (
+          <a
+            key={index}
+            href={link[1]}
+            className="underline"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {link[2]}
+          </a>
+        ) : (
+          part
+        );
+      })}
+    </p>
+  );
 }
 
-export default function ArtistPage({ params }: ArtistPageProps) {
-  const [artistData, setArtistData] = useState<{
-    artist: ArtistDetailed;
-    artworks: Artwork[];
-  } | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
+export default function ArtistPage({ params: routeParams }: { params: Promise<{ url: string }> }) {
+  const params = use(routeParams);
   const router = useRouter();
-
-  const parseBiography = useCallback((text: string) => {
-    if (!text) return null;
-
-    return text
-      .split(/\[url href=|\/url\]|\[i\]|\[\/i\]/g)
-      .map((part, index) => {
-        if (part.includes("]")) {
-          const [url, label] = part.split("]");
-          return (
+  const [sharing, setSharing] = useState(false);
+  const { data, isLoading, mutate } = useSWR(
+    ["artist", params.url],
+    () => fetchArtistDetails(params.url),
+    { revalidateOnFocus: false },
+  );
+  if (isLoading) return <Loading />;
+  if (
+    !data ||
+    (data.artist.url && data.artist.url !== params.url.toLowerCase())
+  ) {
+    return (
+      <div className="gallery space-y-5 py-20">
+        <h1 className="section-title">Artist unavailable</h1>
+        <Button onClick={() => void mutate()}>Try again</Button>
+      </div>
+    );
+  }
+  const { artist, artworks } = data;
+  return (
+    <div className="gallery pb-16">
+      <div className="flex items-center justify-between py-6">
+        <button onClick={() => router.back()} className="text-link py-2">
+          <ArrowLeft size={17} /> Back
+        </button>
+        <Button variant="outline" onClick={() => setSharing(true)}>
+          <Share2 /> Share
+        </Button>
+      </div>
+      {sharing && (
+        <ShareDialog
+          isOpen
+          onOpenChange={setSharing}
+          type="artist"
+          name={artist.artistName}
+          id={params.url}
+        />
+      )}
+      <div className="grid items-start gap-8 md:grid-cols-[32%_1fr] md:gap-[6%]">
+        <div className="space-y-4">
+          {artist.image && (
+            <Image
+              src={artist.image}
+              alt={artist.artistName}
+              width={600}
+              height={700}
+              sizes="(min-width:768px) 30vw, 90vw"
+              className="max-h-[55vh] w-full object-contain object-left"
+              priority
+            />
+          )}
+          <div className="space-y-1 text-sm">
+            <p>
+              {[artist.birthDayAsString, artist.deathDayAsString]
+                .filter(Boolean)
+                .join(" – ")}
+            </p>
+            {artist.gender && <p className="capitalize">{artist.gender}</p>}
+          </div>
+          {artist.wikipediaUrl && (
             <a
-              key={index}
-              href={url}
+              className="text-link"
+              href={artist.wikipediaUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-blue-600 hover:underline"
             >
-              {label?.trim().slice(0, label.length - 1) }
+              Wikipedia <ArrowUpRight size={16} />
             </a>
-          );
-        }
-        return <span key={index}>{part}</span>;
-      });
-  }, []);
-
-  const loadArtistDetails = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const data = await fetchArtistDetails(params.url);
-      console.log(data);
-      setArtistData(data);
-    } catch (error) {
-      console.error("Error loading artist:", error);
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Failed to load artist details",
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [params.url]);
-
-  useEffect(() => {
-    void loadArtistDetails();
-  }, [loadArtistDetails]);
-
-  if (isLoading) {
-    return <Loading />;
-  }
-
-  if (error || !artistData) {
-    return (
-      <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center p-4">
-        <Card className="max-w-md p-6 text-center">
-          <h2 className="mb-2 text-xl font-semibold text-red-600">
-            {error || "Artist Not Found"}
-          </h2>
-          <p className="text-muted-foreground">
-            {error
-              ? "Please try again later."
-              : "The artist you're looking for doesn't exist or has been removed."}
-          </p>
-          <Button onClick={() => router.back()} className="mt-4">
-            Go Back
-          </Button>
-        </Card>
-      </div>
-    );
-  }
-
-  const { artist, artworks } = artistData;
-
-  return (
-      <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white">
-        {/* Header */}
-        <header className="sticky top-0 z-10 border-b bg-white/80 backdrop-blur">
-          <div className="container mx-auto max-w-7xl px-4">
-            <div className="flex h-16 items-center justify-between">
-              <Button
-                onClick={() => router.back()}
-                variant="ghost"
-                className="gap-2"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Back
-              </Button>
-              <Button variant="outline" className="gap-2">
-                <Share2 className="h-4 w-4" />
-                Share
-              </Button>
-            </div>
-          </div>
-        </header>
-
-        {/* Main Content */}
-        <main className="container mx-auto max-w-7xl px-4 py-8">
-          {/* Artist Info Section */}
-          <div className="mb-12">
-            <div className="grid gap-8 md:grid-cols-[300px,1fr] lg:grid-cols-[400px,1fr]">
-              {/* Artist Image */}
-              <div className="space-y-6">
-                <Card className="overflow-hidden">
-                  <div className="relative aspect-[3/4]">
-                    <Image
-                      src={artist.image!}
-                      alt={artist.artistName}
-                      fill
-                      className="object-cover"
-                      priority
-                    />
-                  </div>
-                </Card>
-
-                {/* Quick Info */}
-                <Card className="p-6">
-                  <div className="space-y-4">
-                    <div>
-                      <h2 className="text-sm font-medium text-muted-foreground">Birth - Death</h2>
-                      <p className="flex items-center gap-2">
-                        <Calendar className="h-4 w-4" />
-                        {artist.birthDayAsString} - {artist.deathDayAsString}
-                      </p>
-                    </div>
-
-                    {artist.gender && (
-                      <div>
-                        <h2 className="text-sm font-medium text-muted-foreground">Gender</h2>
-                        <p className="flex items-center gap-2">
-                          <User className="h-4 w-4" />
-                          {artist.gender.charAt(0).toUpperCase() + artist.gender.slice(1)}
-                        </p>
-                      </div>
-                    )}
-
-                    {artist.wikipediaUrl && (
-                      <div>
-                        <h2 className="text-sm font-medium text-muted-foreground">Links</h2>
-                        <a
-                          href={artist.wikipediaUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-2 text-primary hover:underline"
-                        >
-                          <LinkIcon className="h-4 w-4" />
-                          Wikipedia
-                        </a>
-                      </div>
-                    )}
-                  </div>
-                </Card>
-              </div>
-
-              {/* Artist Details */}
-              <div className="space-y-8">
-                <div>
-                  <h1 className="text-4xl font-bold leading-tight text-gray-900">
-                    {artist.artistName}
-                  </h1>
-                  {artist.originalArtistName && (
-                    <p className="mt-2 text-xl text-gray-600">
-                      Originally: {artist.originalArtistName}
-                    </p>
-                  )}
-                </div>
-
-                {/* Biography */}
-                {artist.biography && (
-                  <Card className="p-6">
-                    <h2 className="mb-4 flex items-center gap-2 text-xl font-semibold">
-                      <BookOpen className="h-5 w-5" />
-                      Biography
-                    </h2>
-                    <div className="prose max-w-none text-gray-600">
-                      {parseBiography(artist.biography)}
-                    </div>
-                  </Card>
-                )}
-
-                {/* Career Details */}
-                <div className="grid gap-6 sm:grid-cols-2">
-                  {/* Periods of Work */}
-                  {artist.periodsOfWork && (
-                    <Card className="p-6">
-                      <h2 className="mb-4 flex items-center gap-2 text-xl font-semibold">
-                        <Clock className="h-5 w-5" />
-                        Periods of Work
-                      </h2>
-                      <div className="flex flex-wrap gap-2">
-                        {artist.periodsOfWork.split("\r\n").map((period) => (
-                          <Badge key={period} variant="secondary">
-                            {period}
-                          </Badge>
-                        ))}
-                      </div>
-                    </Card>
-                  )}
-
-                  {/* Series */}
-                  {artist.series && (
-                    <Card className="p-6">
-                      <h2 className="mb-4 flex items-center gap-2 text-xl font-semibold">
-                        <Grid className="h-5 w-5" />
-                        Series
-                      </h2>
-                      <div className="flex flex-wrap gap-2">
-                        {artist.series.split("\r\n").map((series) => (
-                          <Badge key={series} variant="outline">
-                            {series}
-                          </Badge>
-                        ))}
-                      </div>
-                    </Card>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Artworks Section */}
-          {artworks.length > 0 && (
-            <section>
-              <h2 className="mb-6 text-2xl font-semibold">Featured Works</h2>
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {artworks.map((artwork) => (
-                  <Link
-                    key={artwork.contentId}
-                    href={`/artworks/${artwork.contentId}`}
-                    className="transition-transform hover:scale-[1.02]"
-                  >
-                    <Card className="overflow-hidden">
-                      <div className="relative aspect-[3/4]">
-                        <Image
-                          src={artwork.image}
-                          alt={artwork.title}
-                          fill
-                          className="object-cover"
-                          sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                        />
-                      </div>
-                      <CardContent className="p-4">
-                        <h3 className="line-clamp-1 font-semibold">{artwork.title}</h3>
-                        <p className="text-sm text-muted-foreground">{artwork.yearAsString}</p>
-                      </CardContent>
-                    </Card>
-                  </Link>
-                ))}
-              </div>
-            </section>
           )}
-        </main>
+        </div>
+        <div className="min-w-0 space-y-6 break-words">
+          <h1 className="page-title">{artist.artistName}</h1>
+          {artist.originalArtistName &&
+            artist.originalArtistName !== artist.artistName && (
+              <p className="text-xl text-muted-foreground">
+                {artist.originalArtistName}
+              </p>
+            )}
+          {artist.biography && <Biography text={artist.biography} />}
+          {artist.periodsOfWork && (
+            <div>
+              <h2 className="mb-2 font-semibold">Periods of work</h2>
+              <p className="whitespace-pre-line">{artist.periodsOfWork}</p>
+            </div>
+          )}
+          {artist.series && (
+            <div>
+              <h2 className="mb-2 font-semibold">Series</h2>
+              <p className="whitespace-pre-line">{artist.series}</p>
+            </div>
+          )}
+        </div>
       </div>
-    );
-  }
+      {artworks.length > 0 && (
+        <section className="mt-12 border-t pt-10">
+          <h2 className="section-title mb-6">Artworks</h2>
+          <ArtworkGrid artworks={artworks} />
+        </section>
+      )}
+    </div>
+  );
+}

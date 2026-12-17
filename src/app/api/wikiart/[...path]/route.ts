@@ -34,10 +34,11 @@ export function buildWikiArtCacheHeaders(
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { path: string[] } },
+  { params }: { params: Promise<{ path: string[] }> },
 ) {
   try {
-    const apiPath = params.path.join("/");
+    const { path } = await params;
+    const apiPath = path.join("/");
     const cacheKey = apiPath;
 
     // 1. Check the cache first

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Card, CardContent } from "~/components/ui/card";
 import { Button } from "~/components/ui/button";
 import { Loading } from "~/components/ui/loading";
-import { Trash2, Clock, ChevronDown } from "lucide-react";
+import { Trash2, ChevronDown } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
@@ -91,12 +91,9 @@ export default function HistoryPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="mb-8 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Clock className="h-6 w-6" />
-          <h1 className="text-2xl font-bold">Viewing History</h1>
-        </div>
+    <div className="gallery py-10 md:py-14">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="page-title break-words">Viewing History</h1>
         {history.length > 0 && (
           <Button
             variant="destructive"
@@ -115,15 +112,15 @@ export default function HistoryPage() {
         </Card>
       ) : (
         <>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="gallery-grid">
             {history.map((item) => (
               <Link
                 key={item.id}
                 href={`/artworks/${item.artwork.contentId}`}
-                className="transition-transform hover:scale-[1.02]"
+                className="hover:[&_h3]:underline"
               >
-                <Card className="overflow-hidden">
-                  <div className="relative aspect-[3/4]">
+                <Card className="overflow-hidden rounded-none border-none bg-transparent">
+                  <div className="relative aspect-[5/4]">
                     <Image
                       src={item.artwork.image}
                       alt={item.artwork.title}
@@ -133,8 +130,8 @@ export default function HistoryPage() {
                       priority={history.indexOf(item) < 6}
                     />
                   </div>
-                  <CardContent className="p-4">
-                    <h3 className="line-clamp-1 font-semibold">
+                  <CardContent className="px-0 pt-3">
+                    <h3 className="font-medium">
                       {item.artwork.title}
                     </h3>
                     <p className="text-sm text-muted-foreground">

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   title: "GalleryGlobe",
   description:
     "Discover and collect extraordinary artworks from around the world",
-  icons: [{ rel: "icon", url: "/favicon.ico" }],
+  icons: [{ rel: "icon", url: "/globe.svg" }],
 };
 
 export default async function RootLayout({
@@ -21,11 +21,11 @@ export default async function RootLayout({
   const session = await auth();
 
   return (
-    <SessionProvider session={session}>
+    <SessionProvider session={session?.user ? session : null}>
       <html lang="en" className={`${GeistSans.variable}`}>
         <body>
           <Header />
-          <main>{children}</main>
+          <main id="main">{children}</main>
           <Toaster />
           <Footer />
         </body>

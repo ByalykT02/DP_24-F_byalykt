@@ -1,4 +1,5 @@
 import NextAuth, { type DefaultSession } from "next-auth";
+import type {} from "next-auth/jwt";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { db } from "~/server/db";
 import { getUserById, getUserByEmail } from "~/server/db/queries/user-queries";

@@ -16,7 +16,6 @@ export default function ExploreCollectionsPage() {
     const loadCollections = async () => {
       const data = await getPublicCollections();
       setCollections(data.data ?? []);
-      console.log(data.data)
       setIsLoading(false);
     };
 
@@ -28,9 +27,9 @@ export default function ExploreCollectionsPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="gallery py-10 md:py-14">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold">Explore Collections</h1>
+        <h1 className="page-title">Explore Collections</h1>
         <p className="mt-2 text-muted-foreground">
           Discover curated collections from the community
         </p>
@@ -41,14 +40,14 @@ export default function ExploreCollectionsPage() {
           <p className="text-muted-foreground">No public collections available</p>
         </Card>
       ) : (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="gallery-grid">
           {collections.map((collection) => (
             <Link
               key={collection.id}
               href={`/collections/${collection.id}`}
-              className="transition-transform hover:scale-[1.02]"
+              className="hover:[&_h3]:underline"
             >
-              <Card className="overflow-hidden">
+              <Card className="overflow-hidden rounded-none border-none bg-transparent">
                 <div className="relative aspect-[3/2] bg-muted">
                   {collection.previewImage ? (
                     <Image
@@ -63,8 +62,8 @@ export default function ExploreCollectionsPage() {
                     </div>
                   )}
                 </div>
-                <CardContent className="p-4">
-                  <h3 className="line-clamp-1 font-semibold">
+                <CardContent className="px-0 pt-3">
+                  <h3 className="font-medium">
                     {collection.name}
                   </h3>
                   <p className="text-sm text-muted-foreground">

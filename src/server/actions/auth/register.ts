@@ -8,7 +8,7 @@ import { createUser, isEmailFree } from "~/server/db/queries/user-queries";
 export async function register(values: z.infer<typeof RegisterSchema>) {
   const validated = RegisterSchema.safeParse(values);
   if (!validated.success) {
-    return { error: validated.error.errors[0]?.message ?? "Invalid fields" };
+    return { error: validated.error.issues[0]?.message ?? "Invalid fields" };
   }
 
   try {

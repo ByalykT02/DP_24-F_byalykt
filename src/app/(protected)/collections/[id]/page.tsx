@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -37,7 +37,7 @@ import {
   updateCollection,
 } from "~/server/actions/user_features/collections";
 import { EditCollectionDialog } from "~/components/collections/edit-collection-dialog";
-import { CollectionWithDetails } from "~/lib/types/collection";
+import type { CollectionWithDetails, CollectionWithItems } from "~/lib/types/collection";
 import { motion } from "framer-motion";
 import { Input } from "~/components/ui/input";
 import ActionDialog from "~/components/common/action-dialog";
@@ -45,15 +45,7 @@ import ShareDialog from "~/components/common/share-dialog";
 import { toast } from "src/hooks/use-toast";
 
 interface CollectionPageProps {
-  params: {
-    id: string;
-  };
-}
-
-interface CollectionItem {
-  artwork: {
-    contentId: number;
-  };
+  params: Promise<{ id: string }>;
 }
 
 // Animation variants for motion effects
@@ -72,14 +64,11 @@ const item = {
   show: { opacity: 1, y: 0 },
 };
 
-type CollectionState =
-  | (CollectionWithDetails & { items: CollectionItem[] })
-  | null;
-
-export default function CollectionPage({ params }: CollectionPageProps) {
+export default function CollectionPage({ params: routeParams }: CollectionPageProps) {
+  const params = use(routeParams);
   const { data: session, status } = useSession();
   const router = useRouter();
-  const [collection, setCollection] = useState<CollectionState | null>(null);
+  const [collection, setCollection] = useState<CollectionWithItems | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -138,7 +127,7 @@ export default function CollectionPage({ params }: CollectionPageProps) {
 
   // Filter artworks by search query
   const filteredArtworks = collection?.items.filter(
-    (item: any) =>
+    (item) =>
       item.artwork.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.artwork.artistName.toLowerCase().includes(searchQuery.toLowerCase()),
   );
@@ -147,7 +136,7 @@ export default function CollectionPage({ params }: CollectionPageProps) {
   const loadCollection = useCallback(async () => {
     if (status === "loading") return;
     if (!session?.user?.id) {
-      router.push("/auth/signin"); // Redirect if not signed in
+      router.replace("/auth/login"); // Redirect if not signed in
       return;
     }
 
@@ -281,14 +270,14 @@ export default function CollectionPage({ params }: CollectionPageProps) {
 
   // Redirect unauthenticated users to the sign-in page
   if (status === "unauthenticated") {
-    router.push("/auth/signin");
+    router.replace("/auth/login");
     return null;
   }
 
   // Render error state
   if (error) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="gallery py-10 md:py-14">
         <Card className="p-8 text-center">
           <p className="text-destructive">{error}</p>
           <Button
@@ -306,7 +295,7 @@ export default function CollectionPage({ params }: CollectionPageProps) {
   // Render empty collection state
   if (!collection) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="gallery py-10 md:py-14">
         <Card className="p-8 text-center">
           <p className="text-muted-foreground">Collection not found</p>
           <Link href="/collections">
@@ -321,14 +310,14 @@ export default function CollectionPage({ params }: CollectionPageProps) {
 
   // Main component render
   return (
-    <div className="container mx-auto space-y-6 px-4 py-8">
+    <div className="gallery space-y-8 py-10 md:py-14">
       {/* Header */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-3">
           <Button
             onClick={() => router.back()}
             variant="ghost"
-            className="absolute -mt-2 lg:hidden"
+            className="lg:hidden" aria-label="Go back"
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
@@ -337,7 +326,7 @@ export default function CollectionPage({ params }: CollectionPageProps) {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold">{collection?.name}</h1>
+              <h1 className="page-title break-words">{collection?.name}</h1>
               {collection?.isPublic ? (
                 <Globe className="h-5 w-5 text-muted-foreground" />
               ) : (
@@ -369,9 +358,9 @@ export default function CollectionPage({ params }: CollectionPageProps) {
             id={collection.id}
           />
 
-          <DropdownMenu>
+          {collection.isOwner && <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon">
+              <Button variant="outline" size="icon" aria-label="Collection options">
                 <MoreHorizontal className="h-5 w-5" />
               </Button>
             </DropdownMenuTrigger>
@@ -389,7 +378,7 @@ export default function CollectionPage({ params }: CollectionPageProps) {
                 Delete Collection
               </DropdownMenuItem>
             </DropdownMenuContent>
-          </DropdownMenu>
+          </DropdownMenu>}
         </div>
       </div>
 
@@ -438,13 +427,13 @@ export default function CollectionPage({ params }: CollectionPageProps) {
           variants={container}
           initial="hidden"
           animate="show"
-          className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+          className="gallery-grid"
         >
-          {filteredArtworks.map((collectionItem: any) => (
+          {filteredArtworks.map((collectionItem) => (
             <motion.div key={collectionItem.id} variants={item}>
-              <Card className="group relative overflow-hidden transition-transform hover:scale-[1.02]">
+              <Card className="group relative overflow-hidden rounded-none border-none bg-transparent hover:[&_h3]:underline">
                 <Link href={`/artworks/${collectionItem.artwork.contentId}`}>
-                  <div className="relative aspect-[3/4]">
+                  <div className="relative aspect-[5/4]">
                     <Image
                       src={collectionItem.artwork.image}
                       alt={collectionItem.artwork.title}
@@ -452,8 +441,8 @@ export default function CollectionPage({ params }: CollectionPageProps) {
                       className="object-cover"
                     />
                   </div>
-                  <CardContent className="p-4">
-                    <h3 className="line-clamp-1 font-semibold">
+                  <CardContent className="px-0 pt-3">
+                    <h3 className="font-medium">
                       {collectionItem.artwork.title}
                     </h3>
                     <p className="text-sm text-muted-foreground">
@@ -461,10 +450,11 @@ export default function CollectionPage({ params }: CollectionPageProps) {
                     </p>
                   </CardContent>
                 </Link>
-                <Button
-                  variant="destructive"
+                {collection.isOwner && <Button
+                  variant="outline"
                   size="sm"
-                  className="absolute right-2 top-2 opacity-0 transition-opacity group-hover:opacity-100"
+                  aria-label={`Remove ${collectionItem.artwork.title} from collection`}
+                  className="absolute right-2 top-2"
                   onClick={() =>
                     handleRemoveArtwork(collectionItem.artwork.contentId)
                   }
@@ -475,7 +465,7 @@ export default function CollectionPage({ params }: CollectionPageProps) {
                   ) : (
                     <Trash2 className="h-4 w-4" />
                   )}
-                </Button>
+                </Button>}
               </Card>
             </motion.div>
           ))}

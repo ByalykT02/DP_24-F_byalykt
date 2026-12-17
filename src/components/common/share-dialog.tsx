@@ -23,9 +23,9 @@ import { Alert, AlertDescription } from "~/components/ui/alert";
 interface ShareDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  type: "artwork" | "collection";
+  type: "artwork" | "collection" | "artist";
   name: string;
-  id: number;
+  id: number | string;
 }
 
 type SharePlatform = "twitter" | "facebook" | "linkedin" | "email";
@@ -43,7 +43,7 @@ const ShareDialog: React.FC<ShareDialogProps> = ({
   const [copied, setCopied] = useState<boolean>(false);
   const [shareError, setShareError] = useState<string>("");
 
-  const basePath = type === "artwork" ? "artworks" : "collections";
+  const basePath = type + "s";
   const itemUrl = `${window.location.origin}/${basePath}/${id}`;
   const encodedUrl = encodeURIComponent(itemUrl);
   const encodedName = encodeURIComponent(
@@ -97,7 +97,7 @@ const ShareDialog: React.FC<ShareDialogProps> = ({
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Share {type === "artwork" ? "Artwork" : "Collection"}</DialogTitle>
+          <DialogTitle>Share {type}</DialogTitle>
           <DialogDescription>
             Choose how you'd like to share "{name}"
           </DialogDescription>
@@ -127,7 +127,7 @@ const ShareDialog: React.FC<ShareDialogProps> = ({
                 variant="secondary"
                 size="icon"
                 onClick={handleCopyLink}
-                className="shrink-0"
+                aria-label="Copy link" className="shrink-0"
               >
                 {copied ? (
                   <Check className="h-4 w-4 text-green-500" />

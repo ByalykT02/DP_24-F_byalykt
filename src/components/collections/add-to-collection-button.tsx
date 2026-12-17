@@ -109,7 +109,7 @@ export function AddToCollectionButton({
       <Button
         variant="outline"
         size="lg"
-        className="gap-2"
+        className="gap-2 px-4"
         onClick={handleClick}
       >
         <FolderPlus className="h-5 w-5" />

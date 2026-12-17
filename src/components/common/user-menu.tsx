@@ -3,11 +3,9 @@
 import {
   LogOut,
   User,
-  Settings,
   Heart,
   History,
   UserCircle,
-  HelpCircle,
   FolderPlus,
 } from "lucide-react";
 import {
@@ -39,67 +37,46 @@ export function UserMenu({ email }: UserMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="flex items-center gap-2">
+        <Button
+          variant="outline"
+          aria-label="Account menu"
+          size="sm"
+          className="h-10 gap-2 max-sm:w-10 max-sm:px-0"
+        >
           <UserCircle className="h-5 w-5" />
-          <span className="max-w-[150px] truncate">{email}</span>
+          <span className="hidden max-w-[130px] truncate sm:block">
+            {email}
+          </span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" align="end">
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
             <p className="text-sm font-medium leading-none">Account</p>
-            <p className="text-xs leading-none text-muted-foreground">
+            <p className="break-all text-xs leading-normal text-muted-foreground">
               {email}
             </p>
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <Link href="/profile">
-            <DropdownMenuItem className="cursor-pointer">
-              <User className="mr-2 h-4 w-4" />
-              <span>Profile</span>
+          {[
+            { href: "/profile", title: "Profile", Icon: User },
+            { href: "/collections", title: "My collections", Icon: FolderPlus },
+            {
+              href: "/explore/collections",
+              title: "Public collections",
+              Icon: FolderPlus,
+            },
+            { href: "/favorites", title: "Favorites", Icon: Heart },
+            { href: "/history", title: "Viewing history", Icon: History },
+          ].map(({ href, title, Icon }) => (
+            <DropdownMenuItem asChild key={href}>
+              <Link href={href} className="cursor-pointer gap-2">
+                <Icon size={16} /> {title}
+              </Link>
             </DropdownMenuItem>
-          </Link>
-          <Link href="/collections">
-            <DropdownMenuItem className="cursor-pointer">
-              <FolderPlus className="mr-2 h-4 w-4" />
-              <span>Collections</span>
-            </DropdownMenuItem>
-            <Link href="/explore/collections">
-              <DropdownMenuItem className="cursor-pointer">
-                <FolderPlus className="mr-2 h-4 w-4" />
-                <span>Public Collections</span>
-              </DropdownMenuItem>
-            </Link>
-          </Link>
-          <Link href="/favorites">
-            <DropdownMenuItem className="cursor-pointer">
-              <Heart className="mr-2 h-4 w-4" />
-              <span>Favorites</span>
-            </DropdownMenuItem>
-          </Link>
-          <Link href="/history">
-            <DropdownMenuItem className="cursor-pointer">
-              <History className="mr-2 h-4 w-4" />
-              <span>View History</span>
-            </DropdownMenuItem>
-          </Link>
-          <Link href="/settings">
-            <DropdownMenuItem className="cursor-pointer">
-              <Settings className="mr-2 h-4 w-4" />
-              <span>Settings</span>
-            </DropdownMenuItem>
-          </Link>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <Link href="/help">
-            <DropdownMenuItem className="cursor-pointer">
-              <HelpCircle className="mr-2 h-4 w-4" />
-              <span>Help & Support</span>
-            </DropdownMenuItem>
-          </Link>
+          ))}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem

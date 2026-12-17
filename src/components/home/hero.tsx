@@ -1,73 +1,113 @@
-import { Artwork } from "~/lib/types/artwork";
+"use client";
+
 import Image from "next/image";
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useState } from "react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Maximize2 } from "lucide-react";
 import { Button } from "../ui/button";
-import { ArrowRight } from "lucide-react";
-import { useRouter } from "next/navigation";
+import selection from "~/lib/data/selection.json";
+import { ArtViewer } from "../common/art-viewer";
 
-interface HeroProps {
-  artworks: Artwork[];
-}
+const { featured } = selection;
 
-export default function Hero({ artworks }: HeroProps) {
-  const [activeSlide, setActiveSlide] = useState(0);
-  const [heroImagesLoaded, setHeroImagesLoaded] = useState(0);
-  const router = useRouter();
-
-  const handleHeroImageLoad = useCallback(() => {
-    setHeroImagesLoaded((prev) => prev + 1);
-  }, []);
-  useEffect(() => {
-    if (artworks.length === 0) return;
-
-    const timer = setInterval(() => {
-      setActiveSlide((current) =>
-        current === artworks.length - 1 ? 0 : current + 1,
-      );
-    }, 7000);
-
-    return () => clearInterval(timer);
-  }, [artworks.length]);
+export default function Hero() {
+  const [index, setIndex] = useState(0);
+  const artwork = featured[index]!;
+  const href = `/artworks/${artwork.contentId}`;
+  function move(direction: number) {
+    setIndex((i) => (i + direction + featured.length) % featured.length);
+  }
 
   return (
-    <section className="relative h-[80vh] bg-black">
-      <div className="absolute inset-0 z-10 bg-black/40" />
-      <div className="relative h-full">
-        {artworks.map((artwork, index) => (
-          <div
+    <section
+      aria-label="Featured artworks"
+      aria-roledescription="carousel"
+      className="grid items-center gap-y-7 border-b py-6 md:grid-cols-[42%_58%] md:py-[min(2.9vw,46px)]"
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight") move(1);
+        if (e.key === "ArrowLeft") move(-1);
+      }}
+    >
+      <div className="relative aspect-[1.5] bg-muted md:col-start-2 md:row-start-1">
+        <Link href={href} className="block size-full">
+          <Image
             key={artwork.contentId}
-            className={`absolute inset-0 transition-opacity duration-1000 ${
-              index === activeSlide ? "opacity-100" : "opacity-0"
-            }`}
-          >
-            <Image
-              src={artwork.image}
-              alt={artwork.title}
-              decoding="sync"
-              loading="eager"
-              fill
-              className="object-cover"
-              onLoad={index === 0 ? handleHeroImageLoad : undefined}
-              priority={index === 0}
-            />
-          </div>
-        ))}
+            src={artwork.image}
+            alt={artwork.title}
+            fill
+            priority
+            unoptimized
+            className="object-cover"
+          />
+        </Link>
+        <ArtViewer
+          image={artwork.image}
+          title={artwork.title}
+          className="absolute bottom-4 right-4 grid size-10 place-items-center rounded-full bg-background hover:bg-white"
+        >
+          <Maximize2 size={18} />
+        </ArtViewer>
       </div>
-      <div className="absolute inset-0 z-20 flex items-center justify-center">
-        <div className="container mx-auto px-4">
-          <div className="max-w-2xl">
-            <h1 className="mb-6 text-5xl font-bold text-white">
-              GalleryGlobe
-            </h1>
-            <p className="mb-8 text-xl text-gray-200">
-              Explore our curated collection of masterpieces
-            </p>
-            <div className="flex gap-4">
-              <Button onClick={() => router.push("/artworks")} variant="outline" size="lg">
-                Browse Gallery
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </div>
+      <div className="flex h-full flex-col md:col-start-1 md:row-start-1 md:pr-[8%]">
+        <div
+          className="mt-auto pt-1 lg:pt-8"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <h1 className="display text-[clamp(2.4rem,10vw,4rem)] md:text-[min(4.95vw,4.9rem)]">
+            {artwork.title}
+          </h1>
+          <p className="mt-3 text-base md:text-lg lg:mt-5 lg:text-xl">
+            <Link
+              href={`/artists/${artwork.artistUrl}`}
+              className="hover:underline"
+            >
+              {artwork.artistName}
+            </Link>
+            <span className="ml-4 border-l border-input pl-4 text-muted-foreground">
+              {artwork.yearAsString}
+            </span>
+          </p>
+        </div>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 md:mt-0 md:contents">
+          <Button
+            asChild
+            size="lg"
+            className="h-11 w-fit gap-4 px-5 md:mt-6 lg:mt-8 lg:h-12 lg:px-6 lg:text-[15px]"
+          >
+            <Link href={href}>
+              View artwork <ArrowUpRight />
+            </Link>
+          </Button>
+          <div className="flex items-center gap-2 md:mt-auto md:pt-6">
+            <button
+              type="button"
+              aria-label="Previous artwork"
+              onClick={() => move(-1)}
+              className="grid size-10 place-items-center rounded-full border border-input hover:border-primary lg:size-11"
+            >
+              <ArrowLeft size={20} />
+            </button>
+            <button
+              type="button"
+              aria-label="Next artwork"
+              onClick={() => move(1)}
+              className="grid size-10 place-items-center rounded-full border border-input hover:border-primary lg:size-11"
+            >
+              <ArrowRight size={20} />
+            </button>
+            <span className="ml-4 hidden items-center gap-3 text-sm tabular-nums md:flex">
+              {String(index + 1).padStart(2, "0")}
+              <span className="h-px w-20 bg-border">
+                <span
+                  className="block h-full bg-primary transition-[width]"
+                  style={{ width: ((index + 1) / featured.length) * 100 + "%" }}
+                />
+              </span>
+              <span className="text-muted-foreground">
+                {String(featured.length).padStart(2, "0")}
+              </span>
+            </span>
           </div>
         </div>
       </div>

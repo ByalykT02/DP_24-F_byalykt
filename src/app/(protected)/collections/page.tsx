@@ -115,7 +115,7 @@ export default function CollectionsPage() {
 
   if (error) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="gallery py-10 md:py-14">
         <Card className="p-8 text-center">
           <p className="text-destructive">{error}</p>
           <Button
@@ -131,20 +131,10 @@ export default function CollectionsPage() {
   }
 
   return (
-    <div className="container mx-auto space-y-6 px-4 py-8">
+    <div className="gallery space-y-8 py-10 md:py-14">
       {/* Header Section */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="rounded-lg bg-primary/10 p-2">
-            <FolderPlus className="h-6 w-6 text-primary" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold">My Collections</h1>
-            <p className="text-sm text-muted-foreground">
-              Organize and manage your favorite artworks
-            </p>
-          </div>
-        </div>
+        <h1 className="page-title">My collections</h1>
         <Button onClick={() => setIsDialogOpen(true)} className="gap-2">
           <Plus className="h-4 w-4" />
           Create Collection
@@ -222,10 +212,7 @@ export default function CollectionsPage() {
           initial="hidden"
           animate="show"
           className={cn(
-            "grid gap-6",
-            viewMode === "grid"
-              ? "sm:grid-cols-2 lg:grid-cols-3"
-              : "grid-cols-1",
+            viewMode === "grid" ? "gallery-grid" : "grid grid-cols-1 gap-6",
           )}
         >
           {filteredCollections.map((collection) => (
@@ -236,9 +223,9 @@ export default function CollectionsPage() {
             >
               <Link href={`/collections/${collection.id}`} className="w-full">
                 {viewMode === "grid" ? (
-                  <Card className="group overflow-hidden transition-transform hover:scale-[1.02]">
+                  <Card className="group overflow-hidden rounded-none border-none bg-transparent hover:[&_h3]:underline">
                     <CardContent className="p-0">
-                      <div className="relative aspect-[1/1] w-full">
+                      <div className="relative aspect-[5/4] w-full bg-muted">
                         {collection.previewImage ? (
                           <Image
                             src={collection.previewImage}
@@ -258,7 +245,7 @@ export default function CollectionsPage() {
                         )}
                       </div>
                     </CardContent>
-                    <CardHeader>
+                    <CardHeader className="px-0 pt-3">
                       <div className="flex items-start justify-between gap-4">
                         <CardTitle className="line-clamp-1">
                           {collection.name}
@@ -289,7 +276,7 @@ export default function CollectionsPage() {
                     </CardHeader>
                   </Card>
                 ) : (
-                  <div className="flex w-full items-center gap-6 rounded-lg border p-4 transition-transform hover:scale-[1.02]">
+                  <div className="flex w-full items-center gap-6 rounded-lg border p-4 hover:[&_h3]:underline">
                     <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-md bg-muted">
                       {collection.previewImage ? (
                         <Image

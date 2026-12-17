@@ -33,7 +33,7 @@ const ProfileSection = ({
 );
 
 const ProfileDetail = ({ label, value }: { label: string; value: string }) => (
-  <div className="flex justify-between border-b py-2 transition-colors hover:bg-muted/50">
+  <div className="flex flex-wrap justify-between gap-3 break-all border-b py-2 transition-colors hover:bg-muted/50">
     <span className="text-sm font-medium">{label}</span>
     <span className="text-sm text-muted-foreground">{value}</span>
   </div>
@@ -100,8 +100,8 @@ const ProfilePage = () => {
 
   if (status === "loading") {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <Card className="mx-auto max-w-2xl">
+      <div className="gallery py-10 md:py-14">
+        <Card className="mx-auto max-w-2xl border-none bg-transparent">
           <CardContent className="p-6">
             <LoadingSkeleton />
           </CardContent>
@@ -117,17 +117,16 @@ const ProfilePage = () => {
   const { user } = session;
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <Card className="mx-auto max-w-2xl">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold">Profile</h2>
+    <div className="gallery py-10 md:py-14">
+      <Card className="mx-auto max-w-2xl border-none bg-transparent">
+        <CardHeader className="px-0">
+          <div className="flex flex-wrap items-center justify-between gap-5">
+            <h1 className="page-title">Profile</h1>
             <div className="flex gap-2">
               <Button
                 variant="outline"
                 onClick={() => setIsEditDialogOpen(true)}
                 disabled={isUpdating}
-                className="transition-all hover:shadow-md"
               >
                 {isUpdating ? "Updating..." : "Edit Profile"}
               </Button>
@@ -143,7 +142,7 @@ const ProfilePage = () => {
             </div>
           </div>
         </CardHeader>
-        <CardContent className="space-y-8">
+        <CardContent className="space-y-8 break-words px-0">
           <div className="flex items-center space-x-4">
             <Avatar className="h-20 w-20">
               <AvatarImage
@@ -154,7 +153,7 @@ const ProfilePage = () => {
                 <UserCircle2 className="h-12 w-12" />
               </AvatarFallback>
             </Avatar>
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1 break-all">
               <h3 className="text-lg font-medium">{user.name}</h3>
               <p className="flex items-center gap-1 text-sm text-muted-foreground">
                 <Mail className="h-4 w-4" />
@@ -165,7 +164,7 @@ const ProfilePage = () => {
 
           <div className="space-y-6">
             <ProfileSection title="Account Details" icon={UserCog}>
-              <div className="grid gap-2 rounded-lg border p-4">
+              <div className="grid gap-2">
                 <ProfileDetail label="User ID" value={user.id!} />
                 <ProfileDetail
                   label="Email Status"

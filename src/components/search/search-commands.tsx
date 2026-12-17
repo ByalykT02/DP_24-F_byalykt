@@ -1,146 +1,115 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import {
   Popover,
   PopoverTrigger,
   PopoverContent,
 } from "~/components/ui/popover";
 import { Input } from "~/components/ui/input";
-import { Button } from "~/components/ui/button";
-import { Search as SearchIcon } from "lucide-react";
+import { Search } from "lucide-react";
 import { search } from "~/server/actions/user_features/search";
 import type { SearchResults } from "~/server/actions/user_features/search-utils";
 import Image from "next/image";
-import { useDebounce } from "src/hooks/use-debounce";
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useState } from "react";
+import useSWR from "swr";
+import { useDebounce } from "~/hooks/use-debounce";
 
 export function SearchPopover() {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<SearchResults>({ artworks: [], artists: [] });
-  const [isLoading, setIsLoading] = useState(false);
-
-  const debouncedQuery = useDebounce(open ? query : "", 300);
-
-  useEffect(() => {
-    if (!open) {
-      setQuery("");
-      setResults({ artworks: [], artists: [] });
-    }
-  }, [open]);
-
-  useEffect(() => {
-    const handleSearch = async () => {
-      if (!open || debouncedQuery.length < 2) {
-        setResults({ artworks: [], artists: [] });
-        return;
-      }
-
-      setIsLoading(true);
-      try {
-        const searchResults = await search(debouncedQuery);
-        setResults(searchResults);
-      } catch (error) {
-        console.error("Search error:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    void handleSearch();
-  }, [debouncedQuery, open]);
-
-  const handleSelect = useCallback(
-    (item: any) => {
-      setOpen(false);
-      if (item.type === "artist") {
-        router.push(`/artists/${item.url}`);
-      } else {
-        router.push(`/artworks/${item.contentId}`);
-      }
-    },
-    [router]
+  const term = query.trim();
+  const debounced = useDebounce(term, 300);
+  const { data, isLoading, error } = useSWR<SearchResults>(
+    open && debounced.length >= 2 ? ["search", debounced] : null,
+    () => search(debounced),
+    { revalidateOnFocus: false },
   );
-
+  function toggle(value: boolean) {
+    setOpen(value);
+    if (!value) setQuery("");
+  }
+  const artists = data?.artists.filter((artist) => artist.url);
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={toggle}>
       <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          className="relative h-9 w-9 p-0 xl:h-10 xl:w-60 xl:justify-start xl:px-3 xl:py-2"
+        <button
+          className="flex h-10 items-center justify-center gap-2 text-[15px] font-medium hover:underline max-sm:w-10"
+          aria-label="Search artworks and artists"
         >
-          <SearchIcon className="h-4 w-4 xl:mr-2" />
-          <span className="hidden xl:inline-flex">Search...</span>
-          <span className="sr-only">Search artworks and artists</span>
-        </Button>
+          <Search size={20} strokeWidth={1.8} />
+          <span className="hidden sm:inline">Search</span>
+        </button>
       </PopoverTrigger>
-      <PopoverContent className="w-[300px] xl:w-[500px]">
+      <PopoverContent
+        align="end"
+        sideOffset={12}
+        collisionPadding={12}
+        className="max-h-[75dvh] w-[min(26rem,92vw)] overflow-auto"
+      >
         <Input
-          placeholder="Search artworks and artists..."
+          type="search"
+          aria-label="Search artworks and artists"
+          placeholder="Search artworks and artists"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <div className="mt-2">
-          {isLoading ? (
-            <div className="p-4 text-center text-muted-foreground">
-              Searching...
-            </div>
-          ) : query.length < 2 ? (
-            <div className="p-4 text-center text-muted-foreground">
-              Enter at least 2 characters to search...
-            </div>
+        <div className="mt-4 space-y-3 text-sm" aria-live="polite">
+          {term.length < 2 ? (
+            <p>Enter at least two characters.</p>
+          ) : term !== debounced || isLoading ? (
+            <p>Searching…</p>
+          ) : error ? (
+            <p>Search failed. Try again in a moment.</p>
+          ) : !artists?.length && !data?.artworks.length ? (
+            <p>No matches found. Try a different name or title.</p>
           ) : (
-            <div className="space-y-4">
-              {results.artists.length > 0 && (
+            <>
+              {!!artists?.length && (
                 <div>
-                  <h3 className="text-sm font-medium text-muted-foreground">Artists</h3>
-                  <ul className="mt-1 space-y-1">
-                    {results.artists.map((artist) => (
-                      <li
-                        key={artist.contentId}
-                        className="cursor-pointer hover:bg-muted p-2 rounded"
-                        onClick={() => handleSelect(artist)}
-                      >
-                        {artist.artistName}
-                      </li>
-                    ))}
-                  </ul>
+                  <h3 className="mb-1 text-muted-foreground">Artists</h3>
+                  {artists.map((artist) => (
+                    <Link
+                      className="block p-2 hover:bg-muted"
+                      key={artist.contentId}
+                      href={`/artists/${artist.url}`}
+                      onClick={() => toggle(false)}
+                    >
+                      {artist.artistName}
+                    </Link>
+                  ))}
                 </div>
               )}
-              {results.artworks.length > 0 && (
+              {!!data?.artworks.length && (
                 <div>
-                  <h3 className="text-sm font-medium text-muted-foreground">Artworks</h3>
-                  <ul className="mt-1 space-y-1">
-                    {results.artworks.map((artwork) => (
-                      <li
-                        key={artwork.contentId}
-                        className="flex items-center gap-2 cursor-pointer hover:bg-muted p-2 rounded"
-                        onClick={() => handleSelect(artwork)}
-                      >
-                        <div className="relative h-8 w-8 overflow-hidden">
-                          <Image
-                            src={artwork.image}
-                            alt={artwork.title}
-                            fill
-                            className="object-cover"
-                            sizes="32px"
-                          />
-                        </div>
-                        <div className="flex flex-col">
-                          <span>{artwork.title}</span>
-                          <span className="text-sm text-muted-foreground">
-                            {artwork.artistName}
-                            {artwork.yearAsString && ` (${artwork.yearAsString})`}
-                          </span>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
+                  <h3 className="mb-1 text-muted-foreground">Artworks</h3>
+                  {data.artworks.map((artwork) => (
+                    <Link
+                      key={artwork.contentId}
+                      href={`/artworks/${artwork.contentId}`}
+                      onClick={() => toggle(false)}
+                      className="flex items-center gap-3 p-2 hover:bg-muted"
+                    >
+                      <Image
+                        src={artwork.image}
+                        alt=""
+                        width={48}
+                        height={48}
+                        className="size-12 object-cover"
+                      />
+                      <span>
+                        {artwork.title}
+                        <span className="block text-muted-foreground">
+                          {[artwork.artistName, artwork.yearAsString]
+                            .filter(Boolean)
+                            .join(", ")}
+                        </span>
+                      </span>
+                    </Link>
+                  ))}
                 </div>
               )}
-            </div>
+            </>
           )}
         </div>
       </PopoverContent>

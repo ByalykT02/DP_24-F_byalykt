@@ -1,14 +1,15 @@
 import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
+import { ArtworkGrid } from "~/components/common/artwork-grid";
+import { Loading } from "~/components/ui/loading";
 import {
   getCategories,
   getArtworksByCategory,
   type CategoryType,
   type CategoryFilters
 } from '~/server/actions/user_features/artwork-categories';
-import type { Artwork } from '~/lib/types/artwork';
+
 import SortingOptions from '~/components/SortingOptions';
 
 // Pagination controls
@@ -36,10 +37,10 @@ function Pagination({
   }
 
   return (
-    <div className="flex items-center justify-center space-x-2 mt-8">
+    <div className="flex flex-wrap items-center justify-center gap-2 mt-8">
       {currentPage > 1 && (
         <Link
-          href={`${baseUrl}?page=${currentPage - 1}`}
+          href={`${baseUrl}&page=${currentPage - 1}`}
           className="px-3 py-1 border rounded-md hover:bg-gray-100"
         >
           &laquo; Prev
@@ -48,7 +49,7 @@ function Pagination({
 
       {startPage > 1 && (
         <Link
-          href={`${baseUrl}?page=1`}
+          href={`${baseUrl}&page=1`}
           className="px-3 py-1 border rounded-md hover:bg-gray-100"
         >
           1
@@ -62,10 +63,10 @@ function Pagination({
       {pages.map((page) => (
         <Link
           key={page}
-          href={`${baseUrl}?page=${page}`}
+          href={`${baseUrl}&page=${page}`}
           className={`px-3 py-1 border rounded-md ${
             page === currentPage
-              ? 'bg-blue-500 text-white'
+              ? 'bg-primary text-primary-foreground'
               : 'hover:bg-gray-100'
           }`}
         >
@@ -79,7 +80,7 @@ function Pagination({
 
       {endPage < totalPages && (
         <Link
-          href={`${baseUrl}?page=${totalPages}`}
+          href={`${baseUrl}&page=${totalPages}`}
           className="px-3 py-1 border rounded-md hover:bg-gray-100"
         >
           {totalPages}
@@ -88,50 +89,12 @@ function Pagination({
 
       {currentPage < totalPages && (
         <Link
-          href={`${baseUrl}?page=${currentPage + 1}`}
+          href={`${baseUrl}&page=${currentPage + 1}`}
           className="px-3 py-1 border rounded-md hover:bg-gray-100"
         >
           Next &raquo;
         </Link>
       )}
-    </div>
-  );
-}
-
-// Artwork grid item
-function ArtworkItem({ artwork }: { artwork: Artwork }) {
-  return (
-    <Link
-      href={`/artworks/${artwork.contentId}`}
-      className="group block"
-    >
-      <div className="relative aspect-[3/4] overflow-hidden rounded-lg shadow-md transition-all duration-300 group-hover:shadow-lg">
-        <Image
-          src={artwork.image}
-          alt={artwork.title}
-          className="object-cover transition-transform duration-300 group-hover:scale-105"
-          fill
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-        />
-      </div>
-      <div className="mt-2">
-        <h3 className="font-medium text-sm sm:text-base truncate">{artwork.title}</h3>
-        <p className="text-gray-600 text-xs sm:text-sm">{artwork.artistName}</p>
-        <p className="text-gray-500 text-xs">
-          {artwork.yearAsString || artwork.completitionYear || 'Unknown date'}
-        </p>
-      </div>
-    </Link>
-  );
-}
-
-function LoadingState() {
-  return (
-    <div className="flex min-h-[50vh] items-center justify-center">
-      <div className="flex flex-col items-center">
-        <div className="h-12 w-12 animate-spin rounded-full border-4 border-gray-200 border-t-blue-600"></div>
-        <p className="mt-4 text-gray-700">Loading artworks...</p>
-      </div>
     </div>
   );
 }
@@ -142,12 +105,7 @@ function ErrorState({ error }: { error: string }) {
       <div className="rounded-lg bg-red-50 p-8 text-center">
         <h2 className="text-xl font-medium text-red-800">Something went wrong</h2>
         <p className="mt-2 text-red-600">{error}</p>
-        <button
-          onClick={() => window.location.reload()}
-          className="mt-4 rounded bg-red-600 px-4 py-2 text-white hover:bg-red-700"
-        >
-          Try again
-        </button>
+        <Link href="/categories" className="text-link mt-4">Back to categories</Link>
       </div>
     </div>
   );
@@ -320,7 +278,7 @@ async function CategoryArtworksContent({
 
   const { artworks, total } = response.data!;
   const totalPages = Math.ceil(total / perPage);
-  const baseUrl = `/categories/${type}/${id}`;
+  const baseUrl = `/categories/${type}/${encodeURIComponent(id)}`;
 
   // If no artworks found
   if (artworks.length === 0 && page === 1) {
@@ -337,7 +295,7 @@ async function CategoryArtworksContent({
         </p>
         <Link
           href="/categories"
-          className="mt-4 inline-block rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+          className="mt-4 inline-block rounded bg-primary px-4 py-2 text-primary-foreground"
         >
           Browse other categories
         </Link>
@@ -354,8 +312,8 @@ async function CategoryArtworksContent({
           This category only has {totalPages} page{totalPages !== 1 ? 's' : ''}.
         </p>
         <Link
-          href={`${baseUrl}?page=1`}
-          className="mt-4 inline-block rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+          href={baseUrl}
+          className="mt-4 inline-block rounded bg-primary px-4 py-2 text-primary-foreground"
         >
           Go to first page
         </Link>
@@ -365,7 +323,7 @@ async function CategoryArtworksContent({
 
   return (
     <div>
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap gap-4 justify-between items-center">
         <div>
           <p className="text-sm text-gray-600">
             Showing {offset + 1}-{Math.min(offset + perPage, total)} of {total} artworks
@@ -379,39 +337,31 @@ async function CategoryArtworksContent({
         />
       </div>
 
-      <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-4 md:gap-6">
-        {artworks.map((artwork) => (
-          <ArtworkItem key={artwork.contentId} artwork={artwork} />
-        ))}
+      <div className="mt-6">
+        <ArtworkGrid artworks={artworks}/>
       </div>
 
       {totalPages > 1 && (
         <Pagination
           currentPage={page}
           totalPages={totalPages}
-          baseUrl={baseUrl}
+          baseUrl={`${baseUrl}?sort=${filters.sortBy}&order=${filters.sortOrder}`}
         />
       )}
     </div>
   );
 }
 
-export default function CategoryArtworksPage({
-  params,
-  searchParams
+export default async function CategoryArtworksPage({
+  params: routeParams,
+  searchParams: routeSearchParams
 }: {
-  params: {
-    type: string;
-    id: string;
-  };
-  searchParams: {
-    page?: string;
-    sort?: string;
-    order?: string;
-  }
+  params: Promise<{ type: string; id: string }>;
+  searchParams: Promise<{ page?: string; sort?: string; order?: string }>;
 }) {
+  const [params, searchParams] = await Promise.all([routeParams, routeSearchParams]);
   const type = params.type as CategoryType;
-  const id = params.id;
+  const id = decodeURIComponent(params.id);
   const page = Number(searchParams.page) || 1;
   const sort = searchParams.sort || 'year';
   const order = searchParams.order || 'desc';
@@ -424,10 +374,10 @@ export default function CategoryArtworksPage({
   }
 
   const displayName = getDisplayNameFromId(id);
-  const typeLabel = getCategoryTypeLabel(type as CategoryType);
+
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="gallery py-10 md:py-14">
       <div className="mb-8">
         <div className="flex items-center text-sm text-gray-500 mb-2">
           <Link href="/categories" className="hover:text-gray-700">
@@ -441,16 +391,10 @@ export default function CategoryArtworksPage({
           <span className="text-gray-700">{displayName}</span>
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-bold">
-          {displayName} <span className="text-gray-500">({typeLabel})</span>
-        </h1>
-
-        <p className="mt-2 text-gray-600">
-          Browse artworks categorized as {typeLabel.toLowerCase()} "{displayName}".
-        </p>
+        <h1 className="page-title mt-5">{displayName}</h1>
       </div>
 
-      <Suspense fallback={<LoadingState />}>
+      <Suspense fallback={<Loading />}>
         <CategoryArtworksContent
           type={type as CategoryType}
           id={id}

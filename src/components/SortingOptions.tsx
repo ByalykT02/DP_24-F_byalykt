@@ -30,11 +30,11 @@ export default function SortingOptions({
     <div className="flex flex-wrap items-center gap-4">
       <div className="flex items-center space-x-2">
         <label htmlFor="sort-select" className="text-sm text-gray-600">
-          Sort by:
+          Sort by
         </label>
         <select
           id="sort-select"
-          className="rounded border border-gray-300 bg-white px-2 py-1 text-sm"
+          className="rounded border border-input bg-background px-2 py-1 text-sm"
           value={currentSort}
           onChange={(e) => {
             window.location.href = makeUrl(e.target.value, currentOrder);
@@ -50,11 +50,11 @@ export default function SortingOptions({
 
       <div className="flex items-center space-x-2">
         <label htmlFor="order-select" className="text-sm text-gray-600">
-          Order:
+          Order
         </label>
         <select
           id="order-select"
-          className="rounded border border-gray-300 bg-white px-2 py-1 text-sm"
+          className="rounded border border-input bg-background px-2 py-1 text-sm"
           value={currentOrder}
           onChange={(e) => {
             window.location.href = makeUrl(currentSort, e.target.value);
